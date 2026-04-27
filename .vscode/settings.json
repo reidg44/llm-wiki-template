@@ -1,0 +1,17 @@
+{
+  "files.exclude": {
+    "**/.obsidian": true,
+    "**/wiki/.search.db": true
+  },
+  "editor.wordWrap": "on",
+  "markdown.preview.breaks": true,
+  "[markdown]": {
+    "editor.defaultFormatter": null,
+    "editor.quickSuggestions": {
+      "other": true,
+      "comments": false,
+      "strings": false
+    }
+  },
+  "python.defaultInterpreterPath": "python3"
+}

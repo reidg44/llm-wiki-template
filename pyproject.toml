@@ -1,0 +1,40 @@
+[project]
+name = "llm-wiki-tools"
+version = "0.1.0"
+description = "Helper scripts for the LLM Wiki template"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+readme = "README.md"
+
+# No runtime dependencies. All scripts use the Python standard library only,
+# so the template can be cloned and run without `uv sync` or `pip install`.
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "ruff",
+    "mypy",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "F",   # pyflakes
+    "I",   # isort
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+files = ["scripts"]
+
+[tool.setuptools]
+# Scripts are run by path, not installed. Declare an empty package list so
+# `pip install .` doesn't try to package the wiki content.
+py-modules = []
