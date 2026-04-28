@@ -30,41 +30,115 @@ scripts/     bootstrap.py, lint.py, search.py (Python 3.10+, stdlib only)
 
 ## Quickstart
 
-1. Click **Use this template** on GitHub (or `git clone` the repo).
-2. Bootstrap the wiki with your topic and purpose:
+### 1. Create a new repo from this template
 
-   ```sh
-   python scripts/bootstrap.py "My Wiki Topic" \
-       --purpose "A knowledge base about X, drawing on Y, to help me understand Z."
-   ```
+Pick whichever of these you prefer — they all produce the same result:
 
-3. Open the folder in Obsidian as a vault (graph colors are pre-configured).
-4. Open the same folder in your preferred LLM coding agent. The agent will
-   read `CLAUDE.md`, `AGENTS.md`, or `COPILOT.md` automatically — each points
-   to the canonical `schema/SCHEMA.md`.
-5. Drop a source file into `raw/articles/`, `raw/papers/`, or `raw/notes/`,
-   and tell the agent to **ingest** it. The agent will summarize it,
-   cross-link to entity and concept pages, update the index, and append to
-   the log.
-6. Ask questions with **query**, run a periodic **lint** to catch broken
-   links and stale content. See `schema/SCHEMA.md` for the workflow details.
+```sh
+# Option A: GitHub CLI (recommended — fastest, no browser)
+gh repo create my-wiki \
+    --template reidgeyer/llm-wiki-template \
+    --private --clone
+cd my-wiki
 
-## Agent Setup
+# Option B: GitHub web UI
+# Visit https://github.com/reidgeyer/llm-wiki-template
+# Click "Use this template" → "Create a new repository"
+# Then: git clone <your-new-repo-url> && cd <repo>
 
-The repo ships with three identical agent-instruction files in the root
-(`CLAUDE.md`, `AGENTS.md`, `COPILOT.md`). Each is a thin wrapper that points
-the agent at `schema/SCHEMA.md`. You don't need to configure anything — most
-agents pick these up automatically.
+# Option C: Plain clone if you don't want a GitHub repo at all
+git clone https://github.com/reidgeyer/llm-wiki-template.git my-wiki
+cd my-wiki
+rm -rf .git && git init   # detach from the template's history
+```
 
-| Agent                        | File the agent reads first |
-| ---------------------------- | -------------------------- |
-| Claude Code                  | `CLAUDE.md`                |
-| OpenAI Codex / OpenCode      | `AGENTS.md`                |
-| GitHub Copilot (Chat or CLI) | `COPILOT.md`               |
-| Other / custom agent         | `schema/SCHEMA.md` directly |
+Replace `reidgeyer/llm-wiki-template` with whatever GitHub user/org actually
+owns the template. `gh repo create --template` requires `gh auth login`
+once.
 
-If an agent supports slash commands or named operations, three are
-recommended by convention: **wiki-ingest**, **wiki-query**, **wiki-lint**.
+### 2. Bootstrap the wiki
+
+```sh
+python scripts/bootstrap.py "My Wiki Topic" \
+    --purpose "A knowledge base about X, drawing on Y, to help me understand Z."
+```
+
+This writes `wiki/index.md`, `wiki/log.md`, `wiki/overview.md`, and
+substitutes your topic+purpose into `schema/SCHEMA.md`. Standard library
+only — no `pip install` needed.
+
+### 3. Wire up Obsidian (optional but recommended)
+
+Obsidian treats any folder as a vault, so you don't import or sync
+anything — you just open the folder.
+
+1. Install [Obsidian](https://obsidian.md/download) if you don't have it.
+2. Launch Obsidian → **Open folder as vault** → pick the repo folder.
+   Obsidian will prompt: "Trust author and enable plugins?" — say yes
+   only if you want community plugins; the template doesn't require any.
+3. The repo ships with `.obsidian/app.json`, `appearance.json`, and
+   `graph.json` already configured:
+   - Wikilinks use `[[shortest-path]]` format (matches what agents
+     produce).
+   - Attachments go to `raw/assets/` (keeps them in the immutable layer).
+   - Graph view colors each page type — sources blue, entities red,
+     concepts green, synthesis orange. Open the graph with `Ctrl/Cmd+G`.
+4. Recommended built-in plugins to enable in **Settings → Core plugins**:
+   **Backlinks**, **Outgoing links**, **Graph view**, **Tag pane**,
+   **Templates** (point it at `_templates/`).
+5. Recommended community plugins (optional): **Templater** (the
+   templates use its `<% tp.* %>` syntax for date/title fields) and
+   **Dataview** (lets you write SQL-ish queries against the wiki's
+   frontmatter). Both live in **Settings → Community plugins → Browse**.
+6. Per-machine Obsidian state (`workspace.json`, plugin data, hotkeys,
+   themes) is git-ignored — your vault config travels with the repo,
+   but your local layout doesn't pollute it.
+
+### 4. Wire up your LLM coding agent
+
+Open the same folder in your agent of choice. The agent picks up
+instructions automatically:
+
+| Agent                        | File the agent reads first     |
+| ---------------------------- | ------------------------------ |
+| Claude Code                  | `CLAUDE.md`                    |
+| OpenAI Codex / OpenCode      | `AGENTS.md`                    |
+| GitHub Copilot (Chat or CLI) | `COPILOT.md`                   |
+| Cursor / Windsurf / other    | `AGENTS.md` (most read it)     |
+| Anything else                | Point it at `schema/SCHEMA.md` |
+
+All three wrapper files are short and identical apart from agent-specific
+notes — they delegate to `schema/SCHEMA.md`, which is the actual operating
+manual.
+
+### 5. Ingest your first source
+
+Drop a file into `raw/articles/`, `raw/papers/`, `raw/notes/`, etc., and
+ask your agent to ingest it (e.g. "ingest the new article in
+`raw/articles/`"). The agent will:
+
+- Read the source.
+- Write a summary page to `wiki/sources/`.
+- Update or create entity pages in `wiki/entities/` and concept pages in
+  `wiki/concepts/`.
+- Update `wiki/index.md` and append to `wiki/log.md`.
+
+A single ingest typically touches 5–15 wiki pages.
+
+### 6. Query and lint
+
+Ask the agent any question — it reads `wiki/index.md` first to find
+relevant pages. Periodically run `python scripts/lint.py` to catch
+broken wikilinks, orphan pages, and missing frontmatter. Or ask the
+agent to do a full **lint** pass, which adds semantic checks
+(stale content, contradictions, missing concepts) on top.
+
+## Slash Command Convention
+
+If your agent supports slash commands or named operations, three names are
+suggested by convention so workflows feel the same across agents:
+**wiki-ingest**, **wiki-query**, **wiki-lint**. They map directly to the
+three workflows in `schema/SCHEMA.md`.
 
 ## Scripts
 
@@ -135,8 +209,8 @@ is in plain markdown and the three agent wrapper files are interchangeable.
 For agents not in the table above, point them at `schema/SCHEMA.md`
 directly.
 
-**How do I add a new page type?** Edit `schema/SCHEMA.md` (the *Page Types*
-and *Frontmatter* sections), drop a template in `_templates/`, and update
+**How do I add a new page type?** Edit `schema/SCHEMA.md` (the _Page Types_
+and _Frontmatter_ sections), drop a template in `_templates/`, and update
 `scripts/lint.py`'s `ALLOWED_TYPES` constant if you want lint to recognize
 it.
 
@@ -149,6 +223,23 @@ hundred pages. Add embeddings later if you actually outgrow that.
 Push, pull, branch, and merge as usual. The `.gitignore` excludes
 machine-specific Obsidian state (`workspace.json`, plugin data) and the
 derived search database.
+
+**Do I have to use Templater?** No. The `<% tp.* %>` syntax in
+`_templates/*.md` is only interpreted when Obsidian's Templater plugin
+expands a new note; if you don't use Templater, the templates still serve
+as structural references for the LLM agent, which fills in the dates and
+titles itself.
+
+**Can my Obsidian vault live somewhere other than the git repo?** Not
+recommended — the wiki _is_ the repo. The vault, the schema, and the
+scripts all live together so an agent has one place to look. If you want
+to combine this wiki with notes from another project, open both vaults
+side-by-side in Obsidian rather than merging them.
+
+**How do I sync between desktop Obsidian and Obsidian on mobile?** Push
+the repo to GitHub, then on mobile use [Working Copy](https://workingcopy.app/)
+(iOS) or any git client (Android) to clone it into Obsidian's vault
+directory. Obsidian Sync (the paid service) also works but isn't necessary.
 
 ## Credits
 
